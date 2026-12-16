@@ -8,7 +8,7 @@
 :root{--bg:#e8ebef;--fg:#15181d;--btn:#fff;--bd:#0003;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0f13;--fg:#eceff4;--btn:#1d2128;--bd:#fff3}}
 :root[data-theme="dark"]{--bg:#0d0f13;--fg:#eceff4;--btn:#1d2128;--bd:#fff3}
-html,body{height:100%;margin:0}
+html,body{height:100%;min-height:100vh;margin:0}
 body{background:var(--bg);color:var(--fg);font-family:'Baloo 2',system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 #wrap{flex:1;min-height:0;display:flex;justify-content:center;align-items:center;padding:6px}
 #stage{position:relative;border-radius:16px;overflow:hidden;background:#000;font-size:calc(var(--u)*1px)}
@@ -55,11 +55,14 @@ body{background:var(--bg);color:var(--fg);font-family:'Baloo 2',system-ui,sans-s
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),R=Math.random,rnd=(a,b)=>a+R()*(b-a),pick=a=>a[(R()*a.length)|0],stage=$('#stage'),wrap=$('#wrap');
-const renderer=new THREE.WebGLRenderer({antialias:true});stage.prepend(renderer.domElement);
+function fatal(m){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:99;background:#200;color:#fff;font:600 22px system-ui;padding:24px;display:flex;align-items:center;justify-content:center;text-align:center';d.textContent=m;document.body.append(d)}
+addEventListener('error',e=>fatal('Error: '+e.message));
+let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true})}catch(e1){try{renderer=new THREE.WebGLRenderer({antialias:false})}catch(e2){fatal('WebGL tidak aktif di sumber ini. Nyalakan Hardware Acceleration / GPU di pengaturan Live Studio, lalu tambahkan ulang sumbernya.');throw e2}}
+stage.prepend(renderer.domElement);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(55,9/16,.1,700),cam0=new THREE.PerspectiveCamera(55,9/16,.1,700);
 const skyCur=new THREE.Color('#8ec9f0');scene.background=skyCur;scene.fog=new THREE.Fog(skyCur,70,270);
 let W=1,Hh=1;
-function resize(){const aw=wrap.clientWidth-12,ah=wrap.clientHeight-12;let w=ah*16/9,h=ah;if(w>aw){w=aw;h=aw*9/16}W=Math.floor(w);Hh=Math.floor(h);stage.style.width=W+'px';stage.style.height=Hh+'px';stage.style.setProperty('--u',Hh*9/1600);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(W,Hh);cam.aspect=W/Hh;cam.updateProjectionMatrix();cam0.aspect=cam.aspect;cam0.updateProjectionMatrix();cam0.position.set(0,5.2,8);cam0.lookAt(0,3.5,-8);cam0.updateMatrixWorld()}
+function resize(){const aw=Math.max(100,(wrap.clientWidth||innerWidth)-12),ah=Math.max(100,(wrap.clientHeight||innerHeight)-12);let w=ah*16/9,h=ah;if(w>aw){w=aw;h=aw*9/16}W=Math.floor(w);Hh=Math.floor(h);stage.style.width=W+'px';stage.style.height=Hh+'px';stage.style.setProperty('--u',Hh*9/1600);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(W,Hh);cam.aspect=W/Hh;cam.updateProjectionMatrix();cam0.aspect=cam.aspect;cam0.updateProjectionMatrix();cam0.position.set(0,5.2,8);cam0.lookAt(0,3.5,-8);cam0.updateMatrixWorld()}
 addEventListener('resize',()=>{resize();for(const id in cards)cards[id].w=0});resize();
 const mcache={},M=c=>mcache[c]||(mcache[c]=new THREE.MeshLambertMaterial({color:c}));
 const G={cyl:new THREE.CylinderGeometry(1,1,1,10),sph:new THREE.SphereGeometry(1,14,10),box:new THREE.BoxGeometry(1,1,1),cone:new THREE.ConeGeometry(1,1,8),ico:new THREE.IcosahedronGeometry(1,0)};
@@ -220,4 +223,7 @@ s.onclose=()=>{mc.style.display='';mc.textContent='Menyambung ulang...';setTimeo
 s.onerror=()=>{try{s.close()}catch(x){}}}
 if(P.get('obs')==='1'){$('#ctl').style.display='none';resize()}
 connect();
+
+/* perbaikan Live Studio: ukuran sumber bisa berubah/terlambat setelah halaman dimuat */
+let rw=0,rh=0;setInterval(()=>{if(wrap.clientWidth!==rw||wrap.clientHeight!==rh){rw=wrap.clientWidth;rh=wrap.clientHeight;resize();for(const id in cards)cards[id].w=0}},400);
 </script></body></html>
